@@ -44,7 +44,7 @@ require APP_ROOT . '/includes/header.php';
   <div class="cta-in">
     <h2>Book the cottage</h2>
     <p>Spring and fall show weeks go first.</p>
-    <a class="btn" href="<?= e(url('reserve')) ?>">Book online</a>
+    <a class="btn" href="<?= e(url('')) ?>#availability">Request your dates</a>
   </div>
 </section>
 

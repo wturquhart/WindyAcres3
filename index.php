@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/includes/bootstrap.php';
 
-$allowed = ['home', 'guide', 'reserve', 'contact', 'thanks'];
+$allowed = ['home', 'guide', 'contact', 'thanks'];
 
 $page = isset($_GET['p']) ? strtolower(trim((string) $_GET['p'])) : 'home';
 if ($page === '') {

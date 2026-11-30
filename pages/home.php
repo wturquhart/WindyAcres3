@@ -25,7 +25,7 @@ require APP_ROOT . '/includes/header.php';
     <h1>Rustic country comfort, minutes from Round Top.</h1>
     <p class="hero-sub">Vintage-decorated cottages on quiet farm ground. Wake to pasture cows and the low hum of the apiary.</p>
     <div class="hero-row">
-      <a class="btn" href="<?= e(url('reserve')) ?>">Book online</a>
+      <a class="btn" href="#availability">Check availability</a>
       <a class="btn btn-ghost" href="<?= e(url('guide')) ?>">See the local guide</a>
     </div>
   </div>
