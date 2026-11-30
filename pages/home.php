@@ -17,7 +17,7 @@ require APP_ROOT . '/includes/header.php';
 ?>
 
 <section class="hero">
-  <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=80&brightness=1.1"
+  <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1600&q=80"
        alt="Open pasture and farm grounds at dusk" fetchpriority="high">
   <div class="hero-veil"></div>
   <div class="hero-in">
