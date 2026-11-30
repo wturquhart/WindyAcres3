@@ -1,6 +1,6 @@
 # Windy Acres Cottages & Apiary — website
 
-PHP 8.1+ static-render site with a server-side contact/reservation handler.
+PHP 8.1+ static-render site with server-side contact and online booking handlers.
 
 ## Install
 
@@ -31,6 +31,9 @@ Diagnose with:
 Every submission logs `ACCEPT`, `REJECT`, `DROP`, then `SENT`/`FAIL` with the
 server's own reason. Publish SPF and DKIM for the domain before judging
 deliverability.
+
+Online bookings from `/reserve` are also written to `logs/reservations.jsonl`
+before email is sent, so each request has a persistent server-side record.
 
 ## Editing content
 

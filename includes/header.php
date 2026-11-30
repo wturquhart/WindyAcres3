@@ -7,6 +7,7 @@ $site = $GLOBALS['config']['site'];
 $nav = [
     'home'    => 'The property',
     'guide'   => 'Local guide',
+    'reserve' => 'Book online',
     'contact' => 'Contact',
 ];
 ?>
@@ -44,7 +45,7 @@ $nav = [
     <?php endforeach; ?>
   </nav>
 
-  <a class="btn btn-sm nav-cta" href="<?= e(url('')) ?>#availability">Request dates</a>
+  <a class="btn btn-sm nav-cta" href="<?= e(url('reserve')) ?>">Book online</a>
 
   <button class="burger" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu">
     <span></span><span></span>
@@ -55,7 +56,7 @@ $nav = [
   <?php foreach ($nav as $slug => $label): ?>
     <a href="<?= e(url($slug === 'home' ? '' : $slug)) ?>"><?= e($label) ?></a>
   <?php endforeach; ?>
-  <a href="<?= e(url('')) ?>#availability" class="mn-cta">Request dates</a>
+  <a href="<?= e(url('reserve')) ?>" class="mn-cta">Book online</a>
 </div>
 
 <main id="main" class="site">
