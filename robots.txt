@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /includes/
+Disallow: /data/
+Disallow: /logs/
+Disallow: /api/
+Sitemap: https://windyacres.co/sitemap.xml
