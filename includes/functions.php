@@ -109,7 +109,7 @@ function rate_limited(): bool
     return false;
 }
 
-/* ---------- mail ---------- */
+/* ---------- logging ---------- */
 
 function log_line(string $line): void
 {
@@ -117,8 +117,14 @@ function log_line(string $line): void
     if (!is_dir($dir)) {
         @mkdir($dir, 0775, true);
     }
+
+    $file = $dir . '/mail.log';
+    if (is_file($file) && filesize($file) > 1048576) {
+        @rename($file, $dir . '/mail.log.1');
+    }
+
     @file_put_contents(
-        $dir . '/mail.log',
+        $file,
         '[' . date('c') . '] ' . $line . PHP_EOL,
         FILE_APPEND | LOCK_EX
     );
@@ -129,12 +135,45 @@ function header_safe(string $value): string
     return trim(str_replace(["\r", "\n"], ' ', $value));
 }
 
+/* ---------- mail ---------- */
+
 function send_mail(string $to, string $subject, string $body, ?string $replyTo = null): bool
 {
     global $config;
 
-    $from = $config['mail']['from'];
+    $from    = $config['mail']['from'];
     $subject = header_safe($config['mail']['subject_prefix'] . $subject);
+    $replyTo = ($replyTo !== null && $config['mail']['reply_to_user']) ? header_safe($replyTo) : null;
+
+    if (!is_email($from)) {
+        log_line('FAIL invalid sender: ' . $from);
+        return false;
+    }
+    if (!is_email($to)) {
+        log_line('FAIL invalid recipient: ' . $to);
+        return false;
+    }
+
+    if (!empty($config['smtp']['enabled'])) {
+        try {
+            smtp_send(
+                $config['smtp'],
+                $from,
+                header_safe($config['mail']['from_name']),
+                $to,
+                $subject,
+                $body,
+                $replyTo
+            );
+            log_line('SENT(smtp) ' . $subject . ' -> ' . $to);
+            return true;
+        } catch (Throwable $e) {
+            log_line('FAIL(smtp) ' . $subject . ' -> ' . $to . ' :: ' . $e->getMessage());
+            if (empty($config['smtp']['fallback'])) {
+                return false;
+            }
+        }
+    }
 
     $headers = [
         'From: ' . header_safe($config['mail']['from_name']) . ' <' . $from . '>',
@@ -143,12 +182,12 @@ function send_mail(string $to, string $subject, string $body, ?string $replyTo =
         'Content-Transfer-Encoding: 8bit',
         'X-Mailer: windyacres-site',
     ];
-    if ($replyTo !== null && $config['mail']['reply_to_user']) {
-        $headers[] = 'Reply-To: ' . header_safe($replyTo);
+    if ($replyTo !== null) {
+        $headers[] = 'Reply-To: ' . $replyTo;
     }
 
     $ok = @mail($to, $subject, $body, implode("\r\n", $headers), '-f' . $from);
-    log_line(($ok ? 'SENT ' : 'FAIL ') . $subject . ' -> ' . $to . ' from ' . client_ip());
+    log_line(($ok ? 'SENT(sendmail) ' : 'FAIL(sendmail) ') . $subject . ' -> ' . $to);
     return $ok;
 }
 
@@ -206,124 +245,4 @@ function validate_submission(string $form): array
     }
 
     return [$errors, $v];
-}<?php
-declare(strict_types=1);
-/** @var string $page */
-/** @var string $title */
-/** @var string $desc */
-$site = $GLOBALS['config']['site'];
-$nav = [
-    'home'    => 'The property',
-    'guide'   => 'Local guide',
-    'contact' => 'Contact',
-];
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($title) ?> · <?= e($site['name']) ?></title>
-<meta name="description" content="<?= e($desc) ?>">
-<link rel="canonical" href="<?= e(url($page === 'home' ? '' : $page)) ?>">
-<meta property="og:title" content="<?= e($title) ?>">
-<meta property="og:description" content="<?= e($desc) ?>">
-<meta property="og:type" content="website">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-
-<header class="topbar">
-  <a class="brand" href="<?= e(url('')) ?>">
-    <span class="brand-mark" aria-hidden="true">WA</span>
-    <span class="brand-txt">
-      <strong><?= e($site['short']) ?></strong>
-      <em><?= e($site['tagline']) ?></em>
-    </span>
-  </a>
-
-  <nav class="nav" aria-label="Primary">
-    <?php foreach ($nav as $slug => $label): ?>
-      <a href="<?= e(url($slug === 'home' ? '' : $slug)) ?>"<?= $page === $slug ? ' class="on" aria-current="page"' : '' ?>><?= e($label) ?></a>
-    <?php endforeach; ?>
-  </nav>
-
-  <a class="btn btn-sm nav-cta" href="<?= e(url('')) ?>#availability">Request dates</a>
-
-  <button class="burger" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu">
-    <span></span><span></span>
-  </button>
-</header>
-
-<div class="mobile-nav" id="mobile-nav" hidden><?php
-declare(strict_types=1);
-/** @var string $page */
-/** @var string $title */
-/** @var string $desc */
-$site = $GLOBALS['config']['site'];
-$nav = [
-    'home'    => 'The property',
-    'guide'   => 'Local guide',
-    'contact' => 'Contact',
-];
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($title) ?> · <?= e($site['name']) ?></title>
-<meta name="description" content="<?= e($desc) ?>">
-<link rel="canonical" href="<?= e(url($page === 'home' ? '' : $page)) ?>">
-<meta property="og:title" content="<?= e($title) ?>">
-<meta property="og:description" content="<?= e($desc) ?>">
-<meta property="og:type" content="website">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Karla:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-
-<header class="topbar">
-  <a class="brand" href="<?= e(url('')) ?>">
-    <span class="brand-mark" aria-hidden="true">WA</span>
-    <span class="brand-txt">
-      <strong><?= e($site['short']) ?></strong>
-      <em><?= e($site['tagline']) ?></em>
-    </span>
-  </a>
-
-  <nav class="nav" aria-label="Primary">
-    <?php foreach ($nav as $slug => $label): ?>
-      <a href="<?= e(url($slug === 'home' ? '' : $slug)) ?>"<?= $page === $slug ? ' class="on" aria-current="page"' : '' ?>><?= e($label) ?></a>
-    <?php endforeach; ?>
-  </nav>
-
-  <a class="btn btn-sm nav-cta" href="<?= e(url('')) ?>#availability">Request dates</a>
-
-  <button class="burger" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu">
-    <span></span><span></span>
-  </button>
-</header>
-
-<div class="mobile-nav" id="mobile-nav" hidden>
-  <?php foreach ($nav as $slug => $label): ?>
-    <a href="<?= e(url($slug === 'home' ? '' : $slug)) ?>"><?= e($label) ?></a>
-  <?php endforeach; ?>
-  <a href="<?= e(url('')) ?>#availability" class="mn-cta">Request dates</a>
-</div>
-
-<main id="main" class="site">
-  <?php foreach ($nav as $slug => $label): ?>
-    <a href="<?= e(url($slug === 'home' ? '' : $slug)) ?>"><?= e($label) ?></a>
-  <?php endforeach; ?>
-  <a href="<?= e(url('')) ?>#availability" class="mn-cta">Request dates</a>
-</div>
-
-<main id="main" class="site">
+}

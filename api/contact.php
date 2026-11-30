@@ -14,6 +14,7 @@ $back = url($form === 'reserve' ? '' : 'contact') . '#form';
 
 /* --- CSRF --- */
 if (!csrf_valid()) {
+    log_line('DROP csrf mismatch from ' . client_ip());
     flash_set($form, ['errors' => ['_' => 'Your session expired. Please send it once more.'], 'old' => $_POST]);
     redirect($back);
 }
@@ -21,15 +22,18 @@ if (!csrf_valid()) {
 /* --- bot filters: honeypot + minimum fill time --- */
 $honey  = trim(post('honey'));
 $sentAt = (int) post('ts');
-$tooFast = $sentAt > 0 && (time() - $sentAt) < (int) $config['spam']['min_seconds'];
+$age    = $sentAt > 0 ? time() - $sentAt : 999;
+$tooFast = $sentAt > 0 && $age >= 0 && $age < (int) $config['spam']['min_seconds'];
 
 if ($honey !== '' || $tooFast) {
+    log_line(($honey !== '' ? 'DROP honeypot' : 'DROP too fast (' . $age . 's)') . ' from ' . client_ip());
     flash_set('thanks', ['kind' => $form]);
     redirect(url('thanks'));
 }
 
 /* --- rate limit --- */
 if (rate_limited()) {
+    log_line('DROP rate limited from ' . client_ip());
     flash_set($form, [
         'errors' => ['_' => 'That was a few in a row. Wait ten minutes, or email us directly.'],
         'old'    => $_POST,
@@ -41,6 +45,7 @@ if (rate_limited()) {
 [$errors, $v] = validate_submission($form);
 
 if ($errors) {
+    log_line('REJECT ' . implode(',', array_keys($errors)) . ' from ' . client_ip());
     flash_set($form, ['errors' => $errors, 'old' => $_POST]);
     redirect($back);
 }
@@ -81,6 +86,8 @@ if ($form === 'reserve') {
 $body = implode("\n", $lines) . "\n\n--\n"
       . 'Sent ' . date('D, j M Y H:i T') . ' from ' . client_ip() . "\n"
       . 'Page: ' . ($form === 'reserve' ? '/#availability' : '/contact');
+
+log_line('ACCEPT ' . $form . ' from ' . client_ip());
 
 /* --- send --- */
 if (!send_mail($site['email'], $subject, $body, $replyTo)) {

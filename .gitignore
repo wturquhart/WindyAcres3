@@ -1,0 +1,6 @@
+config.local.php
+logs/*.log
+logs/*.log.1
+logs/rate/
+*.bak
+.DS_Store

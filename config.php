@@ -25,9 +25,20 @@ return [
         'reply_to_user'  => true,
     ],
 
+    'smtp' => [
+        'enabled'  => false,
+        'host'     => '',
+        'port'     => 587,
+        'secure'   => 'tls',
+        'user'     => '',
+        'pass'     => '',
+        'timeout'  => 15,
+        'fallback' => true,
+    ],
+
     'spam' => [
-        'min_seconds'     => 3,   // fastest a human plausibly submits
-        'max_per_window'  => 3,   // posts allowed per IP per window
+        'min_seconds'     => 3,
+        'max_per_window'  => 3,
         'window_minutes'  => 10,
     ],
 

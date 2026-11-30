@@ -13,12 +13,24 @@ PHP 8.1+ static-render site with a server-side contact/reservation handler.
 
 ## Mail
 
-Out of the box this uses PHP's `mail()` with an envelope sender, which needs a
-local MTA (sendmail/postfix) or the host's mail relay. If `mail()` is blocked,
-drop PHPMailer into `includes/` and replace the body of `send_mail()` in
-`includes/functions.php` with an SMTP call — nothing else changes.
+Sending is transport-abstracted in `send_mail()` (`includes/functions.php`).
 
-Always send from a domain you control and set SPF/DKIM, or Gmail will bin it.
+Default is PHP's `mail()` with an envelope sender, which needs a local MTA. On a
+Virtualmin/Postfix box that means the `from` address must be a real mailbox owned
+by the domain user, or Postfix rejects with `not owned by user`.
+
+For reliable delivery, use authenticated SMTP. Copy `config.local.example.php` to
+`config.local.php`, fill in provider credentials, set `enabled => true`. That file
+is gitignored, so credentials never reach the repo.
+
+Diagnose with:
+
+    sudo -u SITEUSER php tools/mail-test.php you@example.com
+    tail -n 5 logs/mail.log
+
+Every submission logs `ACCEPT`, `REJECT`, `DROP`, then `SENT`/`FAIL` with the
+server's own reason. Publish SPF and DKIM for the domain before judging
+deliverability.
 
 ## Editing content
 

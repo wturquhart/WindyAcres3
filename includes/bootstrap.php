@@ -10,6 +10,15 @@ $base    = ($docroot !== '' && str_starts_with($rootDir, $docroot)) ? substr($ro
 define('BASE_URL', rtrim($base, '/'));
 
 $config = require APP_ROOT . '/config.php';
+
+/* Optional untracked override — SMTP credentials live here, never in git. */
+if (is_file(APP_ROOT . '/config.local.php')) {
+    $local = require APP_ROOT . '/config.local.php';
+    if (is_array($local)) {
+        $config = array_replace_recursive($config, $local);
+    }
+}
+
 date_default_timezone_set($config['timezone']);
 
 if ($config['debug']) {
@@ -29,4 +38,5 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+require APP_ROOT . '/includes/mailer.php';
 require APP_ROOT . '/includes/functions.php';
